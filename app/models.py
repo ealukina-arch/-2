@@ -1,142 +1,96 @@
-"""
-Модели данных для REST API по перевалам.
-Эти классы используются для валидации входящих данных от мобильного приложения.
-"""
+from sqlalchemy import Column, Integer, String, ForeignKey, Numeric, Text, TIMESTAMP
+from sqlalchemy.orm import relationship
+from datetime import datetime
 
-from typing import List, Optional
-from pydantic import BaseModel, EmailStr, Field
+from app.database import Base
 
 
-class UserData(BaseModel):
-    """
-    Модель данных пользователя.
-    Содержит информацию о человеке, отправившем данные о перевале.
-    """
-    email: EmailStr  # email должен быть валидным
-    phone: str = Field(..., min_length=5, max_length=20)  # телефон
-    fam: str = Field(..., min_length=1, max_length=100)   # фамилия
-    name: str = Field(..., min_length=1, max_length=100)  # имя
-    otc: str = Field(..., min_length=1, max_length=100)   # отчество
+class User(Base):
+    """Модель пользователя"""
+    __tablename__ = "users"
 
-    class Config:
-        json_schema_extra = {
-            "example": {
-                "email": "qwerty@mail.ru",
-                "phone": "+7 555 55 55",
-                "fam": "Пупкин",
-                "name": "Василий",
-                "otc": "Иванович"
-            }
-        }
+    id = Column(Integer, primary_key=True, index=True)
+    email = Column(String(255), unique=True, index=True, nullable=False)
+    fam = Column(String(255), nullable=False)   # Фамилия
+    name = Column(String(255), nullable=False)  # Имя
+    otc = Column(String(255))                   # Отчество
+    phone = Column(String(20), nullable=False)
+
+    # Связь с перевалами
+    passes = relationship("Pass", back_populates="user", cascade="all, delete-orphan")
 
 
-class ImageData(BaseModel):
-    """
-    Модель для фотографии перевала.
-    """
-    data: str  # фото в формате Base64
-    title: str = Field(..., min_length=1, max_length=255)  # название фото
+class Pass(Base):
+    """Модель перевала"""
+    __tablename__ = "passes"
 
-    class Config:
-        json_schema_extra = {
-            "example": {
-                "data": "base64encodedimagedata",
-                "title": "Седловина"
-            }
-        }
+    id = Column(Integer, primary_key=True, index=True)
+    beauty_title = Column(String(255))
+    title = Column(String(255), nullable=False)
+    other_titles = Column(String(255))
+    connect = Column(String(255))
+    add_time = Column(TIMESTAMP, default=datetime.utcnow)
+    status = Column(String(50), default="new")  # new, pending, accepted, rejected
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
 
+    # Связи
+    user = relationship("User", back_populates="passes")
 
-class DifficultyLevel(BaseModel):
-    """
-    Модель для уровней сложности по сезонам.
-    """
-    winter: Optional[str] = Field(default="", max_length=5)
-    spring: Optional[str] = Field(default="", max_length=5)
-    summer: Optional[str] = Field(default="", max_length=5)
-    autumn: Optional[str] = Field(default="", max_length=5)
+    # ВАЖНО: имя back_populates совпадает с pass_ в Coords/DifficultyLevel/Image
+    coords = relationship(
+        "Coords",
+        back_populates="pass_",
+        cascade="all, delete-orphan",
+    )
 
-    class Config:
-        json_schema_extra = {
-            "example": {
-                "winter": "",
-                "spring": "1А",
-                "summer": "1А",
-                "autumn": ""
-            }
-        }
+    difficulty_levels = relationship(
+        "DifficultyLevel",
+        back_populates="pass_",
+        cascade="all, delete-orphan",
+    )
 
-
-class CoordinatesData(BaseModel):
-    """
-    Модель для координат перевала.
-    """
-    latitude: str  # широта
-    longitude: str  # долгота
-    height: str  # высота в метрах
-
-    class Config:
-        json_schema_extra = {
-            "example": {
-                "latitude": "45.3842",
-                "longitude": "7.1525",
-                "height": "1200"
-            }
-        }
+    images = relationship(
+        "Image",
+        back_populates="pass_",
+        cascade="all, delete-orphan",
+    )
 
 
-class SubmitPassData(BaseModel):
-    """
-    Главная модель для отправки данных о перевале.
-    Это структура JSON, которую отправляет мобильное приложение.
-    """
-    beauty_title: str = Field(..., max_length=255)
-    title: str = Field(..., min_length=1, max_length=255)
-    other_titles: Optional[str] = Field(default="", max_length=255)
-    connect: Optional[str] = Field(default="")
-    add_time: str  # формат: "2021-09-22 13:18:13"
-    user: UserData
-    coords: CoordinatesData
-    level: DifficultyLevel
-    images: List[ImageData] = Field(default_factory=list)
+class Coords(Base):
+    """Модель координат"""
+    __tablename__ = "coords"
 
-    class Config:
-        json_schema_extra = {
-            "example": {
-                "beauty_title": "пер.",
-                "title": "Пхия",
-                "other_titles": "Триев",
-                "connect": "",
-                "add_time": "2021-09-22 13:18:13",
-                "user": {
-                    "email": "qwerty@mail.ru",
-                    "phone": "+7 555 55 55",
-                    "fam": "Пупкин",
-                    "name": "Василий",
-                    "otc": "Иванович"
-                },
-                "coords": {
-                    "latitude": "45.3842",
-                    "longitude": "7.1525",
-                    "height": "1200"
-                },
-                "level": {
-                    "winter": "",
-                    "spring": "1А",
-                    "summer": "1А",
-                    "autumn": ""
-                },
-                "images": [
-                    {"data": "base64imagedata", "title": "Седловина"},
-                    {"data": "base64imagedata", "title": "Подъём"}
-                ]
-            }
-        }
+    id = Column(Integer, primary_key=True, index=True)
+    pass_id = Column(Integer, ForeignKey("passes.id"), nullable=False)
+    latitude = Column(Numeric(10, 8), nullable=False)
+    longitude = Column(Numeric(11, 8), nullable=False)
+    height = Column(Integer, nullable=False)
+
+    # Имя атрибута pass_ должно совпадать с back_populates в Pass.coords
+    pass_ = relationship("Pass", back_populates="coords")
 
 
-class SubmitPassResponse(BaseModel):
-    """
-    Модель ответа от REST API.
-    """
-    status: int  # 200, 400 или 500
-    message: Optional[str]  # описание ошибки или сообщение об успехе
-    id: Optional[int] = None  # ID вставленной записи (если успех)
+class DifficultyLevel(Base):
+    """Модель уровней сложности"""
+    __tablename__ = "difficulty_levels"
+
+    id = Column(Integer, primary_key=True, index=True)
+    pass_id = Column(Integer, ForeignKey("passes.id"), nullable=False)
+    winter = Column(String(50))
+    spring = Column(String(50))
+    summer = Column(String(50))
+    autumn = Column(String(50))
+
+    pass_ = relationship("Pass", back_populates="difficulty_levels")
+
+
+class Image(Base):
+    """Модель фотографии"""
+    __tablename__ = "images"
+
+    id = Column(Integer, primary_key=True, index=True)
+    pass_id = Column(Integer, ForeignKey("passes.id"), nullable=False)
+    image_url = Column(Text, nullable=False)
+    add_time = Column(TIMESTAMP, default=datetime.utcnow)
+
+    pass_ = relationship("Pass", back_populates="images")
