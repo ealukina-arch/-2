@@ -301,3 +301,54 @@ pytest --cov=app
 pip install -r requirements.txt
 pytest
 
+## Публикация на Render
+
+Сервис задеплоен на Render.
+
+- Базовый URL: https://mountain-passes-api.onrender.com
+- Swagger-документация: https://mountain-passes-api.onrender.com/docs
+
+### Примеры запросов (хостинг)
+
+Проверка работоспособности сервиса:
+
+curl "https://mountain-passes-api.onrender.com/health"
+
+
+Создание нового перевала:
+
+curl -X POST "https://mountain-passes-api.onrender.com/submitData"
+-H "Content-Type: application/json"
+-d '{
+"beauty_title": "пер.",
+"title": "Тестовый перевал",
+"other_titles": "",
+"connect": "",
+"add_time": null,
+"user": {
+"email": "test@example.com",
+"fam": "Иванов",
+"name": "Иван",
+"otc": "Иванович",
+"phone": "+79990000000"
+},
+"coords": {
+"latitude": 55.0,
+"longitude": 37.0,
+"height": 1000
+},
+"difficulty": {
+"winter": "1A",
+"spring": null,
+"summer": "1A",
+"autumn": null
+},
+"images": [
+{"image_url": "http://example.com/1.jpg"}
+]
+}'
+
+Получение перевала по id:
+curl "https://mountain-passes-api.onrender.com/submitData/1"
+
+undefined
