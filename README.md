@@ -296,3 +296,8 @@ pytest -v
 
 С покрытием
 pytest --cov=app
+
+## Тесты
+pip install -r requirements.txt
+pytest
+
